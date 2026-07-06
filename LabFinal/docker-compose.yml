@@ -1,0 +1,19 @@
+services:
+  n8n-ia-core:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: n8n-v3-clean
+    ports:
+      - "5679:5678"
+    environment:
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false
+      - GENERIC_TIMEZONE=America/Argentina/Buenos_Aires
+      - TZ=America/Argentina/Buenos_Aires
+      - N8N_ENABLE_EXECUTE_COMMAND=true
+      - NODES_EXCLUDE=[]
+    volumes:
+      - ./n8n_data:/home/node/.n8n
+      - ./entradas:/home/node/.n8n-files/entradas
+      - ./aprobadas:/home/node/.n8n-files/aprobadas
+      - ./revision:/home/node/.n8n-files/revision
+      - ./comex:/home/node/.n8n-files/comex
+    restart: unless-stopped

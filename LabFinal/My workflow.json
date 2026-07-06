@@ -1,0 +1,996 @@
+{
+  "name": "FlujoOpen5",
+  "nodes": [
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Actúa como auditor contable. Analiza el texto en Markdown de la liquidación del Banco Supervielle y genera ESTRICTAMENTE un objeto JSON.\n\nPROHIBICIÓN ABSOLUTA: NO inventes datos. NO realices cálculos. Extrae los números como cadenas de texto literal.\n\nReglas CRÍTICAS exclusivas para SUPERVIELLE:\n1. N_DOCUMENTO y OPERACION_CONTROL:\n   - N_documento: Busca \"N° Liquidación\".\n   - Operacion_Control: Busca \"Ref. Op.\". Extrae solo el código principal (Ej: de \"PCU-0100-288484/000/000\" extrae \"PCU-0100-288484\").\n2. ESTRUCTURA COLAPSADA E IMPORTES:\n   - Las tablas de Mistral pueden estar colapsadas. Analiza la línea de texto de corrido.\n   - Gastos_Comisiones: Busca la línea \"(**) IVA\". Extrae el importe que representa la base imponible en ARS antes de la palabra \"ARS\" o \"DB\" (Ej: de \"(**) IVA 21% 247,590.00 ARS DB 51,993.90\", extrae \"247,590.00\").\n   - IVA: En esa misma línea \"(**) IVA\", extrae el importe final al extremo derecho (Ej: \"51,993.90\").\n   - Importe_Pesos_ARS: Busca \"Total a COBRAR al Cliente en Pesos\" o \"Total a PAGAR al Cliente en Pesos\" y extrae su importe.\n   - Importe_Origen: Valor en divisa (USD/EUR) de la operación principal.\n   - Tipo_Cambio: Busca el valor numérico largo en las líneas de comisión (Ej: \"1,375.5000000000\").\n3. TEXTO DE SAP: Concatena \"027-Liquidación Supervielle\".\n4. ASIGNACION y REFERENCIA: Devolver \"\".\n\nEstructura JSON requerida:\n{\n  \"_analisis_previo\": \"Justificación de la extracción.\",\n  \"datos\": {\n    \"N_documento\": \"\", \"Sociedad\": \"\", \"Ejercicio\": \"\", \"Fecha_documento\": \"\", \"Periodo\": \"\",\n    \"Referencia\": \"\", \"Moneda_Origen\": \"\", \"Importe_Origen\": \"0\", \"Importe_Pesos_ARS\": \"0\",\n    \"Tipo_Cambio\": \"0\", \"Cuenta\": \"\", \"Gastos_Comisiones\": \"0\", \"IVA\": \"0\",\n    \"Percepciones_Otros\": null, \"Texto\": \"\", \"Asignacion\": \"\", \"Contrato_Control\": null, \"Operacion_Control\": \"\"\n  }\n}\n\nTexto Markdown a analizar:\n{{ $json.markdown }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -2240,
+        1520
+      ],
+      "id": "568720cf-4f03-40fe-94d7-fa17a238594a",
+      "name": "Superville",
+      "credentials": {
+        "openAiApi": {
+          "id": "AQfxsGQn6aCSuG8I",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "procesar",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -5392,
+        1456
+      ],
+      "id": "95c2725e-da7d-4ab3-b6dc-f81e49138ba4",
+      "name": "Webhook",
+      "webhookId": "07ef47ff-2816-4182-8cf4-e65f962ffd80"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -4048,
+        1552
+      ],
+      "id": "dbac423e-a373-4c42-a932-f8c40b4fe2f1",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -4464,
+        1648
+      ],
+      "id": "a97e9afa-cf9a-4858-b165-9cf051f9f8ab",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cc12f5a5-403e-474c-b869-7f4c14899d39",
+              "leftValue": "={{ $('parseo pdf1').item.json.datos.Operacion_Control }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "25d83aa2-bf9c-4a7d-b392-50b8b87b9dc5",
+              "leftValue": "={{ $('parseo pdf1').item.json.datos.Referencia }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "be425089-a9f1-43fa-90ab-77e4813d2e10",
+              "leftValue": "={{ $('parseo pdf1').item.json.datos.Asignacion }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1616,
+        1856
+      ],
+      "id": "1e82ab9b-7ff9-4228-a65d-475c8b97ea78",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputJson = $input.item.json;\nlet rawText = \"\";\n\n// 1. Detección dinámica de la ruta (OpenAI LangChain / Gemini / raw)\nif (inputJson.output && inputJson.output.length > 0 && inputJson.output[0].content && inputJson.output[0].content.length > 0 && inputJson.output[0].content[0].text) {\n    rawText = inputJson.output[0].content[0].text;\n} else if (inputJson.text) {\n    rawText = inputJson.text;\n} else if (inputJson.content && inputJson.content.parts && inputJson.content.parts.length > 0) {\n    rawText = inputJson.content.parts[0].text;\n} else if (inputJson.parts && inputJson.parts.length > 0 && inputJson.parts[0].text) {\n    rawText = inputJson.parts[0].text;\n} else if (inputJson.message && inputJson.message.content) {\n    rawText = inputJson.message.content;\n} else if (inputJson.candidates && inputJson.candidates.length > 0 && inputJson.candidates[0].content) {\n    rawText = inputJson.candidates[0].content.parts[0].text;\n} else {\n    throw new Error(\"No se encontró el texto. Estructura recibida: \" + JSON.stringify(inputJson));\n}\n\n// 2. Limpieza de Markdown y caracteres de control\nrawText = rawText.replace(/```json/gi, '').replace(/```/g, '');\nrawText = rawText.replace(/\\n/g, ' ').replace(/\\r/g, '').replace(/\\t/g, ' ').trim();\n\n// 3. Parseo\nlet parsedData = {};\ntry {\n    parsedData = JSON.parse(rawText);\n} catch (error) {\n    throw new Error(\"El modelo no devolvió un JSON válido. Respuesta: \" + rawText);\n}\nif (!parsedData.datos) parsedData.datos = {};\nconst d = parsedData.datos;\n\n// ===================== POST-PROCESO DETERMINÍSTICO =====================\n\n// 3.0 FUENTE DEL MARKDOWN: fallback (Code5) si corrió; si no, el primario (HTTP Request1)\nlet markdownCrudo = \"\";\ntry { markdownCrudo = $('Code in JavaScript10').item.json.markdown || \"\"; } catch (e) { markdownCrudo = \"\"; }\nif (!markdownCrudo) { try { markdownCrudo = $('HTTP Request1').item.json.markdown || \"\"; } catch (e) {} }\nconst MD = markdownCrudo;\n\n// 3.1 PERMISOS DE EMBARQUE por REGEX directo sobre el markdown\nconst permisoRegex = /\\d{5}[A-Z]{2}\\d{8}[A-Z]/g;\nconst permisos = [...new Set((MD.replace(/\\s/g, '').toUpperCase().match(permisoRegex) || []))];\nd.Asignacion = permisos.join(',');\n\n// 3.2 SANITIZADOR NUMÉRICO\nconst toNum = (v) => {\n  if (v === null || v === undefined || v === \"\") return 0;\n  let s = String(v).replace(/[^\\d.,-]/g, '');\n  if (s.includes(',') && s.includes('.')) {\n    s = s.lastIndexOf(',') > s.lastIndexOf('.')\n        ? s.replace(/\\./g, '').replace(',', '.')\n        : s.replace(/,/g, '');\n  } else if (s.includes(',')) {\n    s = s.replace(/\\./g, '').replace(',', '.');\n  }\n  const n = Math.abs(parseFloat(s));\n  return isNaN(n) ? 0 : Number(n.toFixed(2));\n};\n['Importe_Origen','Importe_Pesos_ARS','Tipo_Cambio','Gastos_Comisiones','IVA']\n  .forEach(k => d[k] = toNum(d[k]));\n\n// 3.3 STRINGS: null / \"\" estrictos\n['Sociedad','Fecha_documento','Moneda_Origen','Cuenta','Texto','Operacion_Control']\n  .forEach(k => { if (d[k] === undefined || d[k] === null) d[k] = \"\"; else d[k] = String(d[k]).trim(); });\nd.N_documento = (d.N_documento === undefined || d.N_documento === null || String(d.N_documento).trim() === \"\") ? null : String(d.N_documento).trim();\nif (d.Contrato_Control === undefined) d.Contrato_Control = null;\nif (d.Percepciones_Otros === undefined) d.Percepciones_Otros = null;\n\n// 3.4 EJERCICIO y PERIODO desde la fecha (DD/MM/AAAA)\nconst fechaMatch = String(d.Fecha_documento || \"\").match(/(\\d{2})\\/(\\d{2})\\/(\\d{4})/);\nd.Ejercicio = fechaMatch ? fechaMatch[3] : \"\";\nd.Periodo   = fechaMatch ? fechaMatch[2] : \"\";\n\n// 3.5 REFERENCIA determinística\nconst fechaCompacta = fechaMatch ? (fechaMatch[1] + fechaMatch[2] + fechaMatch[3]) : \"\";\nconst primerPermiso = permisos.length ? permisos[0] : \"\";\nif (d.N_documento) {\n  d.Referencia = String(d.N_documento);\n} else if (primerPermiso) {\n  d.Referencia = fechaCompacta + \"-\" + primerPermiso;\n} else if (d.Operacion_Control) {\n  d.Referencia = fechaCompacta + \"-\" + d.Operacion_Control;\n} else {\n  d.Referencia = \"\";\n}\n\n// 3.7 RECONCILIACIÓN BANCO-AGNÓSTICA (valida/corrige por identidades contables)\n// Invariantes: IVA = 21% de la base gravada; neto comisión = comisión + IVA (+ percep.)\n(function reconciliar() {\n  let com  = toNum(d.Gastos_Comisiones);\n  let iva  = toNum(d.IVA);                    // let: puede ser corregida en swap\n  const perc = toNum(d.Percepciones_Otros);\n  let   neto = toNum(d.Importe_Pesos_ARS);\n  let alerta = null;\n  let ajuste = null;\n  const cerca = (a, b) => b > 0 && Math.abs(a - b) / b <= 0.02;\n  const sumar = (txt) => { ajuste = ajuste ? ajuste + ' | ' + txt : txt; };\n\n  // 0. Detectar swap comisión/IVA: el modelo confundió base gravada con importe del IVA.\n  //    Condición: iva > com Y iva × 0.21 ≈ com  (es decir, com es el 21% de iva → están invertidos)\n  if (iva > 0 && com > 0 && iva > com && cerca(iva * 0.21, com)) {\n    const comReal = iva;\n    const ivaReal = com;\n    d.Gastos_Comisiones = comReal;\n    d.IVA = ivaReal;\n    com = comReal;\n    iva = ivaReal;\n    sumar('Comisión e IVA detectados invertidos y corregidos (comisión=' + comReal + ', IVA=' + ivaReal + ')');\n  }\n  // 1a. Comisión presente pero no cierra con IVA: DERIVAMOS del IVA (línea fiscal única y confiable).\n  //     El modelo suele perder filas en comisiones multi-línea (Nación, Macro).\n  else if (iva > 0 && com > 0 && !cerca(com * 0.21, iva)) {\n    const comCorregida = Number((iva / 0.21).toFixed(2));\n    sumar('Comisión corregida de ' + com + ' a ' + comCorregida + ' (derivada de IVA/0.21 — extracción parcial)');\n    com = comCorregida;\n    d.Gastos_Comisiones = com;\n  }\n  // 1b. IVA presente pero comisión ausente: derivamos igual.\n  else if (iva > 0 && com === 0) {\n    com = Number((iva / 0.21).toFixed(2));\n    d.Gastos_Comisiones = com;\n    sumar('Comisión faltante, derivada de IVA/0.21 = ' + com);\n  }\n\n  // 2. Neto en avisos de comisión: neto = comisión + IVA (+ percepciones).\n  //    No actúa si el neto es mucho mayor (conversión de capital → se respeta).\n  if (!alerta && com > 0 && iva > 0) {\n    const netoComision = Number((com + iva + perc).toFixed(2));\n    if (cerca(neto, com) && !cerca(neto, netoComision)) {\n      d.Importe_Pesos_ARS = netoComision;\n      sumar('Neto ajustado a comisión+IVA (' + neto + ' -> ' + netoComision + ')');\n    } else if (neto === 0) {\n      d.Importe_Pesos_ARS = netoComision;\n      sumar('Neto faltante, seteado a comisión+IVA = ' + netoComision);\n    }\n  }\n\n  // 3. Validación blanda de Sociedad (informativa, no bloquea).\n  const soc = String(d.Sociedad || '').toUpperCase().replace(/[^A-Z0-9]/g, '');\n  if (soc && !soc.includes('SIBILA')) {\n    sumar('Sociedad inesperada: \"' + d.Sociedad + '\" (esperado: variante de S.A. LA SIBILA)');\n  }\n\n  parsedData._alerta_importes = alerta;\n  parsedData._ajustes_importes = ajuste;\n})();\n\n// 4. Normalización para el nodo IF (compat)\nd.Operacion_Control = d.Operacion_Control || \"\";\nd.Referencia = d.Referencia || \"\";\nd.Asignacion = d.Asignacion || \"\";\n\nreturn { json: parsedData };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1824,
+        1856
+      ],
+      "id": "a0504200-a518-4178-bd0d-09a5c4c42d39",
+      "name": "parseo pdf1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Recibimos las filas del Excel\nconst excelRows = $input.all().map(item => item.json);\n\n// CORRECCIÓN: Apuntamos exactamente a 'parseo pdf1'\nconst datosOriginales = $('parseo pdf1').first().json.datos;\nconst pdfData = JSON.parse(JSON.stringify(datosOriginales));\n\nconst alertaImportes = $('parseo pdf1').first().json._alerta_importes || null;\n\nlet estado = \"revision\";\nlet motivo = \"Referencia o Permiso no encontrados en el Excel.\";\n\nconst normalizar = (texto) => String(texto || '').replace(/.*ORPA\\s*/i, '').split('/')[0].replace(/[\\s\\-]/g, '').trim().toUpperCase();\n\nconst opControlPDF = normalizar(pdfData.Operacion_Control);\nconst refPDF = normalizar(pdfData.Referencia);\nconst permisosArray = normalizar(pdfData.Asignacion).split(',').map(p => p.trim()).filter(p => p && p !== \"NULL\");\n\nconst filaOpRef = (row) => normalizar(row['__EMPTY_4'] || row['__EMPTY_1'] || row['ORDEN DE PAGO - CONTROL'] || row['OPERACION'] || row['OPERACIÓN']);\nconst filaPermiso = (row) => normalizar(row['PERMISO DE EMBARQUE '] || row['PERMISO DE EMBARQUE']);\n\nlet match = null;\nlet nivelMatch = \"\";\n\nif (permisosArray.length) {\n    match = excelRows.find(row => {\n        const permStr = filaPermiso(row);\n        return permStr && permStr !== \"NULL\" && permisosArray.some(p => permStr === p || permStr.includes(p));\n    });\n    if (match) nivelMatch = \"permiso\";\n}\n\nif (!match) {\n    match = excelRows.find(row => {\n        const opStr = filaOpRef(row);\n        return opStr && opStr !== \"NULL\" && ((opControlPDF && opControlPDF !== \"NULL\" && opStr === opControlPDF) || (refPDF && refPDF !== \"NULL\" && opStr === refPDF));\n    });\n    if (match) nivelMatch = \"exacto\";\n}\n\nif (!match) {\n    match = excelRows.find(row => {\n        const opStr = filaOpRef(row);\n        const matchOperacion = opControlPDF && opControlPDF !== \"NULL\" && (opStr.includes(opControlPDF) || (opControlPDF.includes(opStr) && opStr.length > 5));\n        const matchReferencia = refPDF && refPDF !== \"NULL\" && (opStr.includes(refPDF) || (refPDF.includes(opStr) && opStr.length > 5));\n        const permStr = filaPermiso(row);\n        const matchPermiso = permisosArray.some(p => permStr.includes(p));\n        return matchOperacion || matchReferencia || matchPermiso;\n    });\n    if (match) nivelMatch = \"substring\";\n}\n\nif (match) {\n    const contratoExcel = String(match['N° CONTRATO '] || match['N° CONTRATO'] || match['CONTRATO']).trim();\n    if (contratoExcel && contratoExcel !== \"undefined\" && contratoExcel !== \"\") {\n        estado = \"aprobadas\";\n        motivo = `Match por ${nivelMatch} y N° Contrato asignado desde Excel.`;\n        pdfData.Contrato_Control = contratoExcel;\n        pdfData.Asignacion = contratoExcel;\n    } else {\n        estado = \"revision\";\n        motivo = `Match por ${nivelMatch}, pero Excel no posee N° Contrato.`;\n    }\n}\n\nconst toNumGuard = (v) => { const n = parseFloat(String(v).replace(/[^\\d.-]/g, '')); return isNaN(n) ? 0 : n; };\nif (alertaImportes) {\n    estado = \"revision\";\n    motivo = \"Descuadre de importes: \" + alertaImportes;\n} else if (toNumGuard(pdfData.Importe_Pesos_ARS) === 0) {\n    estado = \"revision\";\n    motivo = \"Importe neto vacío o cero.\";\n}\n\n// CORRECCIÓN: Apuntamos al 'Loop Over Items1'\nlet nombreOriginal = \"documento.pdf\";\ntry { nombreOriginal = $('Loop Over Items1').first().json.nombre_archivo || nombreOriginal; } catch(e){}\n\nreturn [{\n    json: {\n        documento_procesado: nombreOriginal,\n        estado_final: estado,\n        motivo: motivo,\n        datos_extraidos: {\n            _analisis_previo: alertaImportes || \"Cruce en memoria RAM exitoso.\",\n            datos: pdfData\n        }\n    }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1024,
+        1984
+      ],
+      "id": "d29bcdea-1461-4464-baaa-719dbc8b1682",
+      "name": "Cruce Matematico1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// CORRECCIÓN: Apuntamos al Loop y Parseo correctos\nlet nombreOriginal = \"documento.pdf\";\ntry { nombreOriginal = $('Loop Over Items1').first().json.nombre_archivo || nombreOriginal; } catch(e){}\n    \nreturn [{\n    json: {\n        documento_procesado: nombreOriginal,\n        estado_final: \"revision\",\n        motivo: \"El modelo de IA no encontró referencias clave ni operaciones en el PDF.\",\n        datos_extraidos: {\n            _analisis_previo: \"Extracción incompleta o vacía.\",\n            datos: $('parseo pdf1').first().json.datos || {}\n        }\n    }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1232,
+        1696
+      ],
+      "id": "b7bc9006-98ef-487e-8208-61b32d4afa78",
+      "name": "Code in JavaScript7"
+    },
+    {
+      "parameters": {
+        "jsCode": "const respuesta = $input.first().json;\nlet textoExtraido = \"\";\n\n// Consolidación de páginas en un único bloque Markdown\nif (respuesta.pages && respuesta.pages.length > 0) {\n    for (const pagina of respuesta.pages) {\n        if (pagina.markdown) {\n            textoExtraido += pagina.markdown + \"\\n\\n\";\n        }\n    }\n}\n\nreturn {\n    json: {\n        markdown: textoExtraido\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3328,
+        1760
+      ],
+      "id": "8bc85bb4-f49a-47ad-9111-cd7765c05883",
+      "name": "Code in JavaScript10"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8d3647e2-5242-4643-9a52-43f7221c1324",
+              "leftValue": "={{ (($json.markdown || '').match(/\\d{5}[A-Z]{2}\\d{8}[A-Z]/g) || []).length + (($json.markdown || '').match(/Liquidaci[oó]n|ORDEN DE PAGO|NUMERO DE OPERACION|Nro de Operaci[oó]n|Ref\\. Op\\.|ORPA/gi) || []).length }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -3120,
+        1760
+      ],
+      "id": "8f3f17ba-ab0d-43be-a9d3-3d2384b45289",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cac28dcb-7cae-491a-9da5-d959534e8411",
+              "name": "motivo_dinamico",
+              "value": "Falla de lectura óptica: El documento es ilegible o el escaneo es de calidad insuficiente.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2928,
+        1936
+      ],
+      "id": "e6b6708f-d92b-4145-8f89-509252026dbd",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "jsCode": "let md = $input.item.json.markdown || \"\";\n\n// 1. Eliminar filas de tablas que están completamente vacías\nmd = md.replace(/^\\|(?:[\\s*]+\\|)+$/gm, \"\");\n\n// 2. Reducir múltiples saltos de línea consecutivos a un máximo de dos\nmd = md.replace(/\\n{3,}/g, \"\\n\\n\");\n\n// 3. Limpiar espacios en blanco redundantes\nmd = md.replace(/[ \\t]+$/gm, \"\").trim();\n\n// Sobrescribimos la variable original para que el nodo de OpenAI la lea automáticamente\nreturn {\n  json: {\n    ...$input.item.json,\n    markdown: md\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2928,
+        1760
+      ],
+      "id": "16f3426b-57ac-468d-affe-f90f85bc7168",
+      "name": "Code in JavaScript12"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.markdown }}",
+                    "rightValue": "Santander",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "75e92bf3-65e6-4a33-b0bf-f725346f6fac"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "2ffdd179-c5fc-456c-be37-86ad0a7e8d17",
+                    "leftValue": "={{ $json.markdown }}",
+                    "rightValue": "SUPERVIELLE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "22b15f28-3603-468d-a297-2fe4b1520e19",
+                    "leftValue": "={{ $json.markdown }}",
+                    "rightValue": "Nación",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "dfdde92a-48b9-4c93-8504-9d2430af71d5",
+                    "leftValue": "={{ $json.markdown }}",
+                    "rightValue": "Nacion",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9426d4d7-986d-41e7-994e-7fe1ca9b46a3",
+                    "leftValue": "={{ $json.markdown }}",
+                    "rightValue": "Macro",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "5e9ec95d-b6d2-41a7-b29e-6c3e73cf1f2a",
+                    "leftValue": "={{ $json.markdown }}",
+                    "rightValue": "Santa Fe",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -2688,
+        1584
+      ],
+      "id": "0ea1debf-ff59-4f67-add3-517b1ead78ed",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Actúa como auditor contable. Analiza el texto en Markdown de la liquidación del Banco Santander y genera ESTRICTAMENTE un objeto JSON.\n\nPROHIBICIÓN ABSOLUTA: NO inventes datos. NO realices cálculos. Extrae todos los números EXACTAMENTE como aparecen, como cadenas de texto literal.\n\nReglas CRÍTICAS exclusivas para SANTANDER:\n1. N_DOCUMENTO y OPERACION_CONTROL:\n   - N_documento: Busca \"ORDEN DE PAGO\". Si no existe, devuelve null.\n   - Operacion_Control: Si no figura \"Ref. Op.\", \"Nro de Operación\", o \"REGISTRO DE CAMBIO\", devuelve null. No uses el Permiso de Embarque.\n2. IMPORTES (REGLA DEL EXTREMO DERECHO):\n   - Los documentos varían su estructura. El importe a extraer siempre es el número situado más a la derecha de la matriz.\n   - Gastos_Comisiones: Busca la fila con la palabra \"Comision\" o \"COMISION\". Si hay números en esa misma fila, extrae UNICAMENTE el número posicionado más a la derecha (Ej: \"20804.4\"). Si no hay números, analiza la fila inmediatamente inferior y extrae el número posicionado más a la derecha (Ej: \"64080\"). \n   - IVA: Aplica la misma lógica espacial. Busca la fila con \"IVA\", verifica si hay valores en esa fila o en la inferior, y extrae UNICAMENTE el número posicionado más a la derecha (Ej: \"4368.92\" o \"13456.8\").\n   - Importe_Origen: Extrae el importe en divisa correspondiente al \"SUBTOTAL POR TRANSF\" o al concepto principal.\n   - Tipo_Cambio: Busca bajo \"TIPO CAMBIO\" o \"TIPO DE CAMBIO\".\n   - Importe_Pesos_ARS: Busca \"Importe acreditado\" o \"TOTAL DÉBITO\" y extrae su valor.\n3. TEXTO DE SAP: Concatena \"072-\" seguido del tipo de aviso.\n4. ASIGNACION y REFERENCIA: Devolver \"\".\n\nEstructura JSON requerida:\n{\n  \"_analisis_previo\": \"Justificación de la extracción.\",\n  \"datos\": {\n    \"N_documento\": \"\", \"Sociedad\": \"\", \"Ejercicio\": \"\", \"Fecha_documento\": \"\", \"Periodo\": \"\",\n    \"Referencia\": \"\", \"Moneda_Origen\": \"\", \"Importe_Origen\": \"0\", \"Importe_Pesos_ARS\": \"0\",\n    \"Tipo_Cambio\": \"0\", \"Cuenta\": \"\", \"Gastos_Comisiones\": \"0\", \"IVA\": \"0\",\n    \"Percepciones_Otros\": null, \"Texto\": \"\", \"Asignacion\": \"\", \"Contrato_Control\": null, \"Operacion_Control\": \"\"\n  }\n}\n\nTexto Markdown a analizar:\n{{ $json.markdown }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -2240,
+        1392
+      ],
+      "id": "b0c439ab-0706-4ccd-b604-86a8623312af",
+      "name": "Santander1",
+      "credentials": {
+        "openAiApi": {
+          "id": "AQfxsGQn6aCSuG8I",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Actúa como auditor contable. Analiza el texto en Markdown de la liquidación del Banco Nación y genera ESTRICTAMENTE un objeto JSON.\n\nPROHIBICIÓN ABSOLUTA: NO inventes datos. NO realices cálculos. Extrae los números como cadenas de texto literal.\n\nReglas CRÍTICAS exclusivas para NACIÓN:\n1. N_DOCUMENTO y OPERACION_CONTROL:\n   - N_documento: Busca \"Nro. de Liquidación\" o \"Número de Liquidación\".\n   - Operacion_Control: Busca \"Nro de Operación\" o \"Número de operación\". ATENCIÓN: Si la celda en la tabla está físicamente VACÍA, devuelve null. PROHIBIDO utilizar el \"Nro de Gestión\" o inventar datos.\n2. FECHAS (CONTROL DE ALUCINACIÓN):\n   - Busca en la tabla \"Fecha de liquidación\". Si la celda contigua está VACÍA, devuelve null. PROHIBIDO extraer fechas de códigos de pie de página como \"JUN/17\" o similares.\n3. CLASIFICACIÓN DE IMPORTES:\n   - CASO A (Solicitud de Cierre de Cambio): \n     * Importe_Pesos_ARS: Ubica la sección final \"Importe Neto\" y extrae el \"Total\" de la última fila. NO uses el subtotal bruto.\n     * Gastos_Comisiones: Extrae el \"Importe Resultante\" de la primera fila de comisiones (Ej. ORPA 70.001 A 120.000). Si hay varias, extrae solo la primera.\n     * IVA: Fila \"I.V.A. ALICUOTA 21% -GASTOS\", columna Importe Resultante.\n   - CASO B (Aviso de Débito / Otros Conceptos):\n     * Importe_Pesos_ARS: Extrae \"Importe Liquidación\".\n     * Gastos_Comisiones: Extrae \"Importe Pesos Gasto 1\".\n     * IVA: Extrae \"Importe Pesos Gasto 2\".\n   - Importe_Origen: Valor en divisa de la fila principal \"ORPA-CIERRE DE CBIO\" o \"Importe Liquidación\".\n   - Tipo_Cambio: Extrae el valor de la columna \"Tipo de Cambio\" (Ej: \"1.647,0000000\").\n4. TEXTO DE SAP: Concatena \"011-\" seguido del tipo operativo (Ej: \"011-Solicitud de Cierre\" o \"011-Aviso de Debito\").\n5. ASIGNACION y REFERENCIA: Devolver \"\".\n\nEstructura JSON requerida:\n{\n  \"_analisis_previo\": \"Justificación de la extracción.\",\n  \"datos\": {\n    \"N_documento\": \"\", \"Sociedad\": \"\", \"Ejercicio\": \"\", \"Fecha_documento\": \"\", \"Periodo\": \"\",\n    \"Referencia\": \"\", \"Moneda_Origen\": \"\", \"Importe_Origen\": \"0\", \"Importe_Pesos_ARS\": \"0\",\n    \"Tipo_Cambio\": \"0\", \"Cuenta\": \"\", \"Gastos_Comisiones\": \"0\", \"IVA\": \"0\",\n    \"Percepciones_Otros\": null, \"Texto\": \"\", \"Asignacion\": \"\", \"Contrato_Control\": null, \"Operacion_Control\": \"\"\n  }\n}\n\nTexto Markdown a analizar:\n{{ $json.markdown }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -2240,
+        1648
+      ],
+      "id": "1ca1f264-d2fd-4f7c-9c9d-0fa84d6fa146",
+      "name": "Nacion1",
+      "credentials": {
+        "openAiApi": {
+          "id": "AQfxsGQn6aCSuG8I",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Actúa como auditor contable. Analiza el texto en Markdown de la liquidación del Banco Macro y genera ESTRICTAMENTE un objeto JSON.\n\nPROHIBICIÓN ABSOLUTA: NO inventes datos. NO realices cálculos. Extrae los números como cadenas de texto literal.\n\nReglas CRÍTICAS exclusivas para MACRO:\n1. N_DOCUMENTO y OPERACION_CONTROL:\n   - N_documento: Busca \"N° Liquidación\" en el bloque superior derecho.\n   - Operacion_Control: Busca \"Ref. Op.\" y extrae la primera sección alfanumérica (Ej: de \"OPX-0826-662425/000/001\" extrae \"OPX-0826-662425\").\n2. IMPORTES Y TABLAS:\n   - Importe_Pesos_ARS: Busca la fila que dice \"Total a PAGAR al Cliente en PESOS\" o \"Total a COBRAR al Cliente en PESOS\" y extrae ese valor numérico final (Ej: \"267,628,819.15\"). NO uses el monto bruto de la operación principal.\n   - Importe_Origen: Busca la fila de la operación principal (con \"CR\" o \"DB\") y extrae el valor de la columna \"Importe Divisa\" (Ej: \"185,930.00\").\n   - Tipo_Cambio: Extrae el valor de la columna \"T.Cbio\" de esa misma fila principal.\n   - Gastos_Comisiones: Busca líneas que indiquen cobros (Ej: \"CBIOS-ORDEN DE PAGO\" o \"SERVICIOS Control Régimen\") y extrae los montos de la columna \"Importe m/n\".\n   - IVA: Busca la fila que indique \"IVA\" y extrae su importe de la columna \"Importe m/n\".\n3. TEXTO DE SAP: Concatena \"285-Liquidación Macro\".\n4. ASIGNACION y REFERENCIA: Devolver \"\".\n\nEstructura JSON requerida:\n{\n  \"_analisis_previo\": \"Justificación de la extracción.\",\n  \"datos\": {\n    \"N_documento\": \"\", \"Sociedad\": \"\", \"Ejercicio\": \"\", \"Fecha_documento\": \"\", \"Periodo\": \"\",\n    \"Referencia\": \"\", \"Moneda_Origen\": \"\", \"Importe_Origen\": \"0\", \"Importe_Pesos_ARS\": \"0\",\n    \"Tipo_Cambio\": \"0\", \"Cuenta\": \"\", \"Gastos_Comisiones\": \"0\", \"IVA\": \"0\",\n    \"Percepciones_Otros\": null, \"Texto\": \"\", \"Asignacion\": \"\", \"Contrato_Control\": null, \"Operacion_Control\": \"\"\n  }\n}\n\nTexto Markdown a analizar:\n{{ $json.markdown }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -2240,
+        1776
+      ],
+      "id": "73709e6d-533e-4a2c-9c0c-803caf03ef30",
+      "name": "Macro1",
+      "credentials": {
+        "openAiApi": {
+          "id": "AQfxsGQn6aCSuG8I",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Actúa como auditor contable. Analiza el texto en Markdown de la liquidación del Nuevo Banco de Santa Fe y genera ESTRICTAMENTE un objeto JSON.\n\nPROHIBICIÓN ABSOLUTA: NO inventes datos. NO realices cálculos. Extrae los números como cadenas de texto literal y ELIMINA LOS SIGNOS NEGATIVOS (todo debe ser valor absoluto).\n\nReglas CRÍTICAS exclusivas para SANTA FE:\n1. N_DOCUMENTO y OPERACION_CONTROL:\n   - N_documento: Si el documento no posee una etiqueta explícita de \"Nº de Liquidación\", devuelve null.\n   - Operacion_Control: Busca \"NUMERO DE OPERACION\" (Ej: \"2442/000\").\n2. IMPORTES (IGNORAR SIGNOS NEGATIVOS):\n   - Importe_Origen: Busca \"Monto Operación\" (Ej: \"83.750,00\").\n   - Tipo_Cambio: Busca en la columna \"Cotización/Pase\" o \"Tipo de Cambio\" (Ej: \"1.395,347800\").\n   - Gastos_Comisiones: Ve a la tabla \"COMISIONES y GASTOS\". Extrae el valor en valor absoluto de la columna \"Importe\" (Ej: si dice \"-41.860,43\", extrae \"41.860,43\").\n   - IVA: Ve a la tabla \"IMPUESTOS\" o \"IVA\". Extrae el valor en valor absoluto de la columna \"Importe\" (Ej: \"-8.790,69\" -> \"8.790,69\").\n   - Importe_Pesos_ARS: Ve a la tabla \"TOTALES\" o \"DETALLE DE MOVIMIENTOS - TOTALES\" y extrae el valor absoluto del importe final debitado o acreditado.\n3. TEXTO DE SAP: Concatena \"330-Liquidación Santa Fe\".\n4. ASIGNACION y REFERENCIA: Devolver \"\".\n\nEstructura JSON requerida:\n{\n  \"_analisis_previo\": \"Justificación de la extracción.\",\n  \"datos\": {\n    \"N_documento\": \"\", \"Sociedad\": \"\", \"Ejercicio\": \"\", \"Fecha_documento\": \"\", \"Periodo\": \"\",\n    \"Referencia\": \"\", \"Moneda_Origen\": \"\", \"Importe_Origen\": \"0\", \"Importe_Pesos_ARS\": \"0\",\n    \"Tipo_Cambio\": \"0\", \"Cuenta\": \"\", \"Gastos_Comisiones\": \"0\", \"IVA\": \"0\",\n    \"Percepciones_Otros\": null, \"Texto\": \"\", \"Asignacion\": \"\", \"Contrato_Control\": null, \"Operacion_Control\": \"\"\n  }\n}\n\nTexto Markdown a analizar:\n{{ $json.markdown }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -2240,
+        1904
+      ],
+      "id": "f55378b5-d377-4197-8b2b-e58a5b298710",
+      "name": "Santa Fe1",
+      "credentials": {
+        "openAiApi": {
+          "id": "AQfxsGQn6aCSuG8I",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Actúa como un procesador de datos bancarios estructurados y auditor contable. Analiza el texto en formato Markdown de la liquidación o aviso de comercio exterior y genera ESTRICTAMENTE un objeto JSON válido.\n\nPROHIBICIÓN ABSOLUTA: NO inventes datos. NO realices cálculos matemáticos ni conversiones de formato. De las fechas y los números debes extraer únicamente la cadena de texto literal (string).\n\nReglas CRÍTICAS de extracción:\n\n1. N_DOCUMENTO y OPERACION_CONTROL:\n   - N_documento: Busca \"Nº Liquidación\", \"Nro. de Liquidación\" u \"ORDEN DE PAGO\".\n   - Operacion_Control: Busca \"Ref. Op.\", \"Nro de Operación\", o \"NUMERO DE OPERACION\".\n   - REGLA DE EXCLUSIÓN: NUNCA asignes un Permiso de Embarque (código de 16 caracteres) ni el \"Registro de Cambio\" a estos campos. Si el identificador explícito no existe (frecuente en Avisos de Débito Santander), asigna null.\n\n2. SOCIEDAD:\n   - Extrae la razón social del cliente titular (ej. \"S.A. LA SIBILA\" o \"SOCIEDAD ANONIMA LA SIBILA\").\n\n3. REGLAS DE IMPORTES (EXTRACCIÓN COMO TEXTO LITERAL):\n   - DEBES extraer todos los valores numéricos EXACTAMENTE como aparecen en el Markdown, conservando sus puntos y comas originales (Ej: \"60.542,05\", \"1.386,96\", \"99.406.221,50\"). Todos los importes deben devolverse como cadenas de texto (strings) y en valor absoluto (sin signos negativos).\n\n   - Importe_Origen: \n      * En operaciones de cierre/liquidación de capital (Nación Cierre, Santander Crédito): Extrae el monto total en divisa extranjera antes de gastos (Ej: \"60.542,05\", \"690066\").\n      * En avisos de débito de comisiones puras (Santander Débito, Santa Fe): Extrae el valor de la comisión en divisa (Ej: \"15.00\").\n\n   - Tipo_Cambio: \n      * Busca activamente la tasa de conversión aplicada a la operación financiera. \n      * En Santander (Avisos de Crédito/Débito): Localiza el valor numérico bajo la columna \"TIPO CAMBIO\" o \"TIPO DE CAMBIO\" dentro de la tabla (Ej: \"1424\", \"1386.96\").\n      * En Nación: Extrae el valor de la columna \"Tipo de Cambio\" asociado a la transacción principal (Ej: \"1.647,0000000\").\n      * En Santa Fe / Macro: Extrae el valor de la columna \"Tipo de Cambio\" o \"Cotización/Pase\".\n\n   - Importe_Pesos_ARS: \n      * NACIÓN (Solicitud de Cierre): Extrae el valor numérico ubicado en la última sección del documento denominada \"Importe Neto\" -> \"Total\" (Ej: \"99.406.221,50\"). No utilices el total bruto de la operación de capital.\n      * SANTANDER (Aviso de Crédito): Extrae el valor contiguo a la frase \"Importe acreditado\" (Ej: \"982576447.2\").\n      * SANTANDER (Aviso de Débito): Extrae el valor contiguo a \"TOTAL DÉBITO\".\n      * OTROS BANCOS: El total definitivo debitado o acreditado en la cuenta en pesos.\n\n   - Gastos_Comisiones y IVA: \n      * Lee las líneas de la tabla de comisiones/impuestos. Si las columnas se encuentran desplazadas o colapsadas, extrae los valores numéricos correspondientes identificando las palabras clave \"Comision\", \"IVA 21%\", \"Gasto 1\" o conceptos \"ORPA\".\n\n4. TEXTO DE SAP (PREFIJO OBLIGATORIO): \n   - Identifica el banco emisor y antepone su código: 011 (Nación), 072 (Santander), 285 (Macro), 330 (Santa Fe), 027 (Supervielle), seguido de un guion y la descripción del documento (Ej: \"072-Aviso de Credito\", \"011-Solicitud de Cierre\").\n\n5. FECHAS: Busca \"Fecha de liquidación\", \"Fecha Emisión\", \"FECHA:\" o \"Fecha de Ingreso\". Formato DD/MM/AAAA.\n\n6. ASIGNACION y REFERENCIA: Devolver siempre vacío (\"\").\n\nEstructura JSON requerida:\n{\n  \"_analisis_previo\": \"Justificación breve de la ubicación del Tipo_Cambio e Importe_Pesos_ARS extraídos.\",\n  \"datos\": {\n    \"N_documento\": \"\",\n    \"Sociedad\": \"\",\n    \"Ejercicio\": \"\",\n    \"Fecha_documento\": \"\",\n    \"Periodo\": \"\",\n    \"Referencia\": \"\",\n    \"Moneda_Origen\": \"\",\n    \"Importe_Origen\": \"0\",\n    \"Importe_Pesos_ARS\": \"0\",\n    \"Tipo_Cambio\": \"0\",\n    \"Cuenta\": \"\",\n    \"Gastos_Comisiones\": \"0\",\n    \"IVA\": \"0\",\n    \"Percepciones_Otros\": null,\n    \"Texto\": \"\",\n    \"Asignacion\": \"\",\n    \"Contrato_Control\": null,\n    \"Operacion_Control\": \"\"\n  }\n}\n\nTexto Markdown a analizar:\n{{ $json.markdown }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -2240,
+        2032
+      ],
+      "id": "44a3c5fe-6a7e-434b-84d5-da4216d8aeb4",
+      "name": "Otros1",
+      "credentials": {
+        "openAiApi": {
+          "id": "AQfxsGQn6aCSuG8I",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = [];\n// Tomamos todas las llaves binarias que mandó el front-end (file0, file1, etc.)\nconst binaryKeys = Object.keys($input.first().binary || {});\n\nfor (const key of binaryKeys) {\n    items.push({\n        json: {\n            // Rescatamos el nombre real del archivo que subió el usuario\n            nombre_archivo: $input.first().binary[key].fileName,\n            ruta_archivo: \"Archivo subido desde Front-end\" \n        },\n        binary: {\n            // Estandarizamos el archivo bajo el nombre 'data' para el resto del flujo\n            data: $input.first().binary[key]\n        }\n    });\n}\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4848,
+        1456
+      ],
+      "id": "c56895ec-3e99-4ca7-ba81-e2f4c9e1ce5e",
+      "name": "Code in JavaScript13"
+    },
+    {
+      "parameters": {
+        "fileSelector": "/home/node/.n8n-files/comex/V4 - CONTROL DE COBRANZAS ACTUALIZADA.xlsx",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        -1392,
+        1984
+      ],
+      "id": "43267993-56b9-46cf-8fc8-d2f89f087f27",
+      "name": "Read/Write Files from Disk1"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "headerRow": true,
+          "range": "A2:ZZ10000"
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        -1232,
+        1984
+      ],
+      "id": "c27ec7db-0d15-48ce-ba85-e230dbb55045",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.mistral.ai/v1/ocr",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer AQUI_VA_LA_API_KEY_DE_MISTRAL"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"mistral-ocr-latest\",\n  \"document\": {\n    \"type\": \"document_url\",\n    \"document_url\": \"data:application/pdf;base64,{{ $json.base64Pdf }}\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -3632,
+        1760
+      ],
+      "id": "b917e5b3-2312-4ccf-857a-dbadf06ff1d1",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extracción del archivo físico almacenado en el disco por n8n\nconst buffer = await this.helpers.getBinaryDataBuffer(0, 'data');\n\n// Conversión a cadena de texto Base64\nconst base64Texto = buffer.toString('base64');\n\nreturn {\n    json: {\n        base64Pdf: base64Texto\n    }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3856,
+        1760
+      ],
+      "id": "a75cc731-038f-4085-928f-64fc12a1641f",
+      "name": "Code in JavaScript8"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Superville": {
+      "main": [
+        [
+          {
+            "node": "parseo pdf1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript13",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        []
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript7",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read/Write Files from Disk1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parseo pdf1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cruce Matematico1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript7": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript10": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript12",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript12": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Santander1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Superville",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nacion1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nacion1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Macro1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Santa Fe1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Otros1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Santander1": {
+      "main": [
+        [
+          {
+            "node": "parseo pdf1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nacion1": {
+      "main": [
+        [
+          {
+            "node": "parseo pdf1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Macro1": {
+      "main": [
+        [
+          {
+            "node": "parseo pdf1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Santa Fe1": {
+      "main": [
+        [
+          {
+            "node": "parseo pdf1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Otros1": {
+      "main": [
+        [
+          {
+            "node": "parseo pdf1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript13": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk1": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Cruce Matematico1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript8": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4f4e0ff3-953f-4ad7-b8ac-1d21f77d630b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "aa25726e0bf379c727b7dd32bbf7d9aa00114a53a9cfc281942afdef21839507"
+  },
+  "id": "uikCQFLw9n4dx0Sh",
+  "tags": []
+}
